@@ -1,181 +1,182 @@
-# Part 6 — One view of the whole section
+# Part 7 — What changed?
 
 > New here? Start with the welcome page on the `main` branch to get set up.
 
 ## Scenario example
 
-You'd like to see the speed limits for the whole section in one place: every robot's zones, side by side. But your
-robots are spread across four files, in two formats, on two different versions, and one of them works in km/h.
+Two things have happened since part 6.
 
-In this part you'll create a single **section** file that refers to each robot's settings, and ask Omni to build the
-full picture from it, with every robot on the same version so they can be compared.
+First, you've found that the pallet mover saved a backup of its settings before it updated itself in part 5. The
+backup is `backups/pallet_mover.json`, still on version 1.0.0, in m/s.
+
+Second, the operations lead mentions they "nudged something" on the pallet mover to clear a backlog while you were
+off shift. They can't remember what.
+
+You'd like to know exactly what the operations lead changed.
 
 ## New ideas
 
-- **Reference** — a setting whose value points at another tracked file, such as `omni:local/picker`, instead of
-  containing the settings itself. You've already used one: every robot's `$schema` line refers to the model.
-- **Composing** — building a complete file by replacing every reference with the contents of the file it points at.
-  The original files aren't changed.
-- **`?at=<version>`** — added to a reference, it means "give me that file, migrated to this version". Compare it with
-  `?schema=<version>` from part 3:
-  - `?schema=1.0.0` in a robot's `$schema` line says "*this* file follows the rules of version 1.0.0".
-  - `?at=1.0.0` in a reference says "give me *that* file, as it would look at version 1.0.0".
+- **Comparing** two settings files (Omni calls it **diff**, short for "difference"). Omni sorts the differences it
+  finds into two kinds:
+  - **Schematic changes** — differences in *how the settings are written*, because the files are on different
+    versions of the model. Here, that's the switch to km/h.
+  - **Semantic changes** — differences in *what the settings mean*: a different speed, a different shift time,
+    another zone added.
+- To tell them apart, Omni brings both files to the same version before comparing what they mean, using the
+  model's migrations, just as composing did in part 6.
 
 ## Steps
 
-### 1. Create the section file
+### 1. An ordinary comparison
 
-Create a new file at the top of the repository, `section.json`, that refers to each robot by its alias:
+First, see what an ordinary, line-by-line comparison makes of it. This is what you get comparing
+`backups/pallet_mover.json` with `robots/pallet_mover.json` using a typical text comparison tool, such as
+`git diff`. Lines starting `-` are only in the backup; lines starting `+` are only in today's file:
 
-```json
-{
-  "picker": "omni:local/picker",
-  "shuttle": "omni:local/shuttle",
-  "pallet_mover": "omni:local/pallet_mover",
-  "sorter": "omni:local/sorter"
-}
+```diff
+ {
+-  "$schema": "omni:local/robot_model?schema=1.0.0",
++  "$schema": "omni:local/robot_model?schema=1.0.1",
+   "name": "Pallet Mover",
+   "zones": {
+     "aisles": {
+-      "06:00": 1.0,
+-      "22:00": 1.0
++      "06:00": 5.4,
++      "22:00": 3.6
+     },
+     "dispatch": {
+-      "06:00": 1.0,
+-      "14:00": 1.5,
+-      "22:00": 1.0
++      "06:00": 3.6,
++      "14:00": 5.4,
++      "22:00": 3.6
+     }
+   }
+ }
 ```
 
-Then track it.
+Every speed has changed. Somewhere in there is the operations lead's change, but which one is it? The switch to
+km/h changed every number, and that's all mixed in with whatever the operations lead did. You could convert each
+one by hand to find out... or ask Omni.
+
+### 2. Compare with Omni
 
 **Web app**
 
-> 🚧 TODO(web): track `section.json`.
+> 🚧 TODO(web): compare `backups/pallet_mover.json` with `robots/pallet_mover.json`.
 
 **AI assistant**
 
-> Track `section.json` in Omni.
+> Use Omni to compare `backups/pallet_mover.json` with `robots/pallet_mover.json`.
 
 **Command line**
 
 ```bash
-omni track section.json
+omni diff backups/pallet_mover.json robots/pallet_mover.json
 ```
 
-### 2. Compose the section
+Omni's answer comes in two sections.
 
-Ask Omni to compose the section file, saving the result to `generated/section.json`.
+**Schematic changes** lists the speeds again, changing from m/s numbers to km/h numbers. That's the update from
+part 5: it changed how every speed is *written*.
+
+**Semantic changes** has just one entry:
+
+```text
+semantic changes
+    "aisles": {
+-      "06:00": 3.6,
++      "06:00": 5.4,
+      "22:00": 3.6
+```
+
+That's the operations lead's change: they sped the pallet mover up in the aisles on the day shift. Omni shows it in
+the units of today's file, km/h: 3.6 km/h to 5.4 km/h, which is 1.0 m/s to 1.5 m/s. Every other difference was the
+switch to km/h, which changed how the settings are written but not what they mean.
+
+### 3. Just the changes in meaning
+
+Usually you only care about what changed in meaning. Ask for just that.
 
 **Web app**
 
-> 🚧 TODO(web): compose `section.json`, saving the result to `generated/section.json`.
+> 🚧 TODO(web): compare `backups/pallet_mover.json` with `robots/pallet_mover.json`, showing only semantic
+> changes.
 
 **AI assistant**
 
-> Compose `section.json` and save the result to `generated/section.json`.
+> Use Omni to compare `backups/pallet_mover.json` with `robots/pallet_mover.json`. Just show me what changed in
+> meaning.
+
+**Command line** — `--no-schematic` hides the schematic changes:
+
+```bash
+omni diff --no-schematic backups/pallet_mover.json robots/pallet_mover.json
+```
+
+Now there's only the one line that matters: the aisles at 06:00, from 3.6 to 5.4.
+
+### 4. What's different in the section view?
+
+Your section view from part 6, `generated/section.json`, was built before the operations lead's change, so it's out
+of date. Compose a fresh one alongside it, then compare the two.
+
+**Web app**
+
+> 🚧 TODO(web): compose `section.json` to `generated/section-latest.json`, then compare `generated/section.json`
+> with `generated/section-latest.json`.
+
+**AI assistant**
+
+> Compose `section.json` to `generated/section-latest.json`, then use Omni to compare `generated/section.json` with
+> `generated/section-latest.json`.
 
 **Command line**
 
 ```bash
-omni compose section.json --out generated/section.json
+omni compose section.json --out generated/section-latest.json
+omni diff generated/section.json generated/section-latest.json
 ```
 
-> Always give `compose` an `--out` on the command line. Without one, it replaces `section.json` itself with the
-> composed result.
+Both section views have every robot at version 1.0.0, so there are no schematic changes. There's one semantic
+change, in m/s this time, because that's what the section view uses:
 
-Open `generated/section.json`. Each reference has been replaced by that robot's settings, so the whole section is in
-one file. Omni writes the robots, and each robot's zones, in A–Z order, and writes `1.0` as `1`. Look at each
-robot's first zone:
-
-| Robot | First zone |
-|-------|------------|
-| Pallet Mover | aisles: 06:00 → **3.6**, 22:00 → **3.6** |
-| Picker | aisles: 06:00 → **1**, 22:00 → **0.5** |
-| Shuttle | aisles: 06:00 → **1.5**, 10:00 → **1**, ... |
-| Sorter | dispatch: 06:00 → **2**, 14:00 → **1.2** |
-
-Is the pallet mover really allowed nearly twice the 2.0 limit? No: its file is on version 1.0.1, so its speeds are
-in km/h, while the other robots are in m/s. Composing has copied each robot exactly as it is, so the numbers can't
-be compared.
-
-### 3. Put every robot on the same version
-
-Add `?at=1.0.0` to each reference in `section.json`:
-
-```json
-{
-  "picker": "omni:local/picker?at=1.0.0",
-  "shuttle": "omni:local/shuttle?at=1.0.0",
-  "pallet_mover": "omni:local/pallet_mover?at=1.0.0",
-  "sorter": "omni:local/sorter?at=1.0.0"
-}
+```text
+      "aisles": {
+-        "06:00": 1,
++        "06:00": 1.5,
+        "22:00": 1
 ```
 
-**AI assistant** — or ask:
+### 5. Tidy up
 
-> In `section.json`, make every reference give the robot at version 1.0.0.
-
-Compose the section again, as in step 2. This time the pallet mover's dispatch zone reads 06:00 → **1**, 14:00 →
-**1.5**, and its aisles read **1** and **1**: Omni migrated it from 1.0.1 back to 1.0.0 on the way in, converting
-km/h to m/s. Every robot is now in m/s, and the whole section can be compared at a glance.
-
-Open `robots/pallet_mover.json`. It's still in km/h, because composing never changes the files it reads from. The
-pallet mover keeps the settings its new software understands, and you get a view of the section in the units you
-understand.
-
-### 4. The same section, in YAML
-
-Composing can also write the result in a different format. Compose the section again, this time to
-`generated/section.yaml`.
-
-**Web app**
-
-> 🚧 TODO(web): compose `section.json` as YAML, saving the result to `generated/section.yaml`.
-
-**AI assistant**
-
-> Compose `section.json` as YAML and save the result to `generated/section.yaml`.
-
-**Command line** — Omni picks the format from the file extension of `--out`:
-
-```bash
-omni compose section.json --out generated/section.yaml
-```
-
-Same section, same settings, written as YAML. The robots came from a mixture of YAML and JSON files; how they were
-written makes no difference to what they mean.
-
-### 5. A view for the forklift team
-
-The forklift team lead wants to compare your robots' speeds with the forklifts', which are shown in km/h. Change
-every `?at=1.0.0` in `section.json` to `?at=1.0.1` and compose to `generated/section-kmh.json`:
-
-```bash
-omni compose section.json --out generated/section-kmh.json
-```
-
-(Or ask your assistant: *"Compose `section.json` with every robot at version 1.0.1, and save it to
-`generated/section-kmh.json`."*)
-
-Every robot is now in km/h: 1.0 m/s is 3.6 km/h, and 2.0 m/s is 7.2 km/h. This time the picker, shuttle and sorter
-were migrated forward, and the pallet mover was already there.
-
-When you're done, **change `section.json` back to `?at=1.0.0`**.
+Now you know what changed, bring the section view up to date. Compose `section.json` to `generated/section.json`
+again, as in part 6, then delete `generated/section-latest.json`.
 
 ## Checkpoint
 
-Validate the package. You should see **6 passed**: the model, the four robots and the section.
+Validate the package. You should still see **6 passed**.
 
-Your `generated` folder should contain `section.json`, `section.yaml` and `section-kmh.json`, and `section.json`
-should refer to every robot at `?at=1.0.0`.
+`generated/section.json` should now show the pallet mover at 1.5 m/s in the aisles from 06:00.
 
 ## What you learned
 
-- A **reference** like `omni:local/picker` points at another tracked file.
-- **Composing** replaces every reference with the contents of the file it points at, building one complete file.
-  It never changes the original files.
-- **`?at=<version>`** migrates a referenced file to that version as it's composed, so files on different versions,
-  or in different units, come out consistent.
-- Composing can write the result as **YAML or JSON**, whatever the originals were written in.
+- **Diff** compares two settings files, even when they're on different versions of a model, or in different units.
+- **Schematic changes** are differences in how the settings are written, caused by moving between versions.
+- **Semantic changes** are differences in what the settings mean.
+- An ordinary line-by-line comparison mixes the two together. Omni separates them, so you can find the one real
+  change hidden among many rewritten lines.
 
 ## Next
 
-Save your work, then move on to part 7:
+Save your work, then move on to part 8:
 
 ```bash
 git add -A
-git commit -m "Finish part 6"
-git switch part-7
+git commit -m "Finish part 7"
+git switch part-8
 ```
 
-Not sure you got it right? Compare with the solution: `git diff part-6-solution`.
+Not sure you got it right? Compare with the solution: `git diff part-7-solution`.

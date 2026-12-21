@@ -3,7 +3,7 @@
   "name": "Pallet Mover",
   "zones": {
     "aisles": {
-      "06:00": 3.6,
+      "06:00": 5.4,
       "22:00": 3.6
     },
     "dispatch": {
