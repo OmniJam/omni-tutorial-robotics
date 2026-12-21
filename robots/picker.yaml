@@ -1,8 +1,9 @@
+$schema: omni:local/robot_schema
 name: Picker
 zones:
   aisles:
-    "06:00": 1.0
-    "22:00": 0.5
+    06:00: 1
+    22:00: 0.5
   packing:
-    "06:00": 1.0
-    "25:00": 0.5
+    06:00: 1
+    22:00: 0.5
