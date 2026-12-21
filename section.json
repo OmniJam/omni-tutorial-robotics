@@ -1,0 +1,6 @@
+{
+  "picker": "omni:local/picker?at=1.0.0",
+  "shuttle": "omni:local/shuttle?at=1.0.0",
+  "pallet_mover": "omni:local/pallet_mover?at=1.0.0",
+  "sorter": "omni:local/sorter?at=1.0.0"
+}

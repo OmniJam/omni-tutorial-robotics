@@ -20,3 +20,5 @@ targets:
     aliases:
       - sorter
     type: config
+  section.json:
+    type: config
