@@ -1,15 +1,15 @@
 {
-  "$schema": "omni:local/robot_model?schema=1.0.0",
+  "$schema": "omni:local/robot_model?schema=1.0.1",
   "name": "Pallet Mover",
   "zones": {
     "aisles": {
-      "06:00": 1.0,
-      "22:00": 1.0
+      "06:00": 3.6,
+      "22:00": 3.6
     },
     "dispatch": {
-      "06:00": 1.0,
-      "14:00": 1.5,
-      "22:00": 1.0
+      "06:00": 3.6,
+      "14:00": 5.4,
+      "22:00": 3.6
     }
   }
 }
