@@ -1,136 +1,104 @@
-# Part 1 — What have we got?
+# Part 2 — Catching mistakes
 
 > New here? Start with the welcome page on the `main` branch to get set up.
 
 ## Scenario example
 
-It's your first day running the online-orders section of the depot, where orders are picked and packed for home
-delivery. Four robots work here, and each one has a settings file
-that sets its top speed in each zone, shift by shift. The files are in the `robots` folder:
+Omni said the robot files were fine, but they aren't. At the end of part 1, Omni said all four robot files were fine.
+They aren't:
 
-| Robot | File |
-|-------|------|
-| Picker | `robots/picker.yaml` |
-| Shuttle | `robots/shuttle.yaml` |
-| Pallet Mover | `robots/pallet_mover.json` |
-| Sorter | `robots/sorter.json` |
+- the picker's night shift starts at `25:00`, a time that doesn't exist,
+- the shuttle's supplier calls goods-in `inbound`, a zone your depot doesn't have, and
+- the pallet mover is allowed `4` m/s in the aisles, twice the safe limit, where people walk.
 
-Open a couple of them. They all say the same kind of thing — a robot name, then for each zone a list of shift start
-times and top speeds in metres per second — but the robots come from different suppliers, so the files are written in
-two different formats: YAML and JSON. Each robot only works in a couple of zones, so each file only lists those.
-
-Right now they're just loose files. In this part you'll tell Omni about them.
+Omni missed these because nobody had told it what a correct robot file looks like. In this part you give it the
+rules, and let it find the mistakes for you.
 
 ## New ideas
 
-- **Package** — a folder that Omni looks after. You turn a folder into a package once, and Omni then works with
-  everything inside it.
-- **Catalog** — the list of files a package looks after. It lives in a file called `omni.yaml` at the top of the
-  package.
-- **Tracking** — adding a file to the catalog. Omni only works with files it is tracking.
-- **Config** — short for configuration: a settings file, like our robot files. (Later we'll meet other kinds of
-  file Omni can track.)
-- **Alias** — a nickname for a tracked file, such as `picker` instead of `robots/picker.yaml`. You'll use these
-  from part 3 onwards.
+- **Schema** — a file that describes what a correct settings file looks like: which settings it must have, and
+  which values are allowed. Omni uses the [JSON Schema](https://json-schema.org/) standard for this.
+- **`$schema`** — a line at the top of a settings file saying which schema it should follow.
+- **Validation** — checking a file against its schema. A file that follows every rule is **valid**.
+
+## The rules for a robot
+
+A schema has been written for you: `schemas/robot.schema.json`. You don't need to understand every line of
+it, but here's what it says, in plain words:
+
+| Rule | In the schema |
+|------|---------------|
+| A robot file has a `name` and `zones`, and nothing else. | `required` and `"additionalProperties": false` |
+| The `name` is one of Picker, Shuttle, Pallet Mover or Sorter. | `enum` under `name` |
+| `zones` is a list of zones, and each zone is `goods_in`, `aisles`, `packing` or `dispatch`. | `propertyNames` under `zones` |
+| Each zone lists at least one shift. | `minProperties` |
+| Shift start times are on the 24-hour clock, `00:00` to `23:59`. | `pattern` |
+| Top speeds are numbers from 0.5 to 2.0 (m/s). | `minimum` and `maximum` |
+
+The rule about speeds is set to safe limits for a depot shared with people: no robot should crawl so slowly it
+blocks a zone, or move fast enough to hurt someone.
 
 ## Steps
 
-### 1. Turn the folder into a package
+### 1. Track the schema, with a nickname
+
+Omni needs to track the schema, just like the robots. Give it the alias `robot_schema` so the robot
+files can refer to it easily.
 
 **Web app**
 
-> 🚧 TODO(web): initialise a package at the top of the repository.
+> 🚧 TODO(web): track `schemas/robot.schema.json` and give it the alias `robot_schema`.
 
 **AI assistant**
 
-> Make this folder an Omni package.
-
-**Command line** — from the top of the repository:
-
-```bash
-omni init
-```
-
-A new file, `omni.yaml`, appears. Open it — the catalog is empty for now:
-
-```yaml
-catalogVersion: 1
-```
-
-### 2. Track the four robots
-
-**Web app**
-
-> 🚧 TODO(web): track each file in `robots`.
-
-**AI assistant**
-
-> Track the four robot files in the `robots` folder.
+> Track `schemas/robot.schema.json` in Omni with the alias `robot_schema`.
 
 **Command line**
 
 ```bash
-omni track robots/picker.yaml
-omni track robots/shuttle.yaml
-omni track robots/pallet_mover.json
-omni track robots/sorter.json
+omni track schemas/robot.schema.json
 ```
 
-Open `omni.yaml` again. Each file is now listed, and Omni has worked out that each one is a `config`.
-
-### 3. See what Omni is tracking
-
-**Web app**
-
-> 🚧 TODO(web): view the package's tracked files.
-
-**AI assistant**
-
-> List the files this Omni package is tracking.
-
-**Command line**
-
-```bash
-omni list
-```
-
-You should see all four robots listed under **Configs**.
-
-### 4. Give each robot a nickname
-
-Typing `robots/pallet_mover.json` gets tiresome. Give each file an alias: the name of its robot.
-
-**AI assistant**
-
-> In the Omni catalog, give each robot an alias that is its file name without the extension — for example
-> `picker`.
-
-**Web app and command line** — edit `omni.yaml` so it looks like this:
+Then add the alias by editing `omni.yaml`, as you did in part 1:
 
 ```yaml
-catalogVersion: 1
-targets:
-  robots/pallet_mover.json:
+  schemas/robot.schema.json:
     aliases:
-      - pallet_mover
-    type: config
-  robots/picker.yaml:
-    aliases:
-      - picker
-    type: config
-  robots/shuttle.yaml:
-    aliases:
-      - shuttle
-    type: config
-  robots/sorter.json:
-    aliases:
-      - sorter
-    type: config
+      - robot_schema
+    type: schema
 ```
 
-## Checkpoint
+Run `omni list` (or ask your assistant to list the package). There's now a **Schemas** section as well as
+**Configs**.
 
-Ask Omni to check the whole package.
+### 2. Tell each robot which rules to follow
+
+Add a `$schema` line to the **top** of each robot file. `omni:local/robot_schema` means "the file in this
+package with the alias `robot_schema`". YAML and JSON write it slightly differently:
+
+`robots/picker.yaml` and `robots/shuttle.yaml`:
+
+```yaml
+$schema: omni:local/robot_schema
+name: Picker
+...
+```
+
+`robots/pallet_mover.json` and `robots/sorter.json`:
+
+```json
+{
+  "$schema": "omni:local/robot_schema",
+  "name": "Sorter",
+  ...
+}
+```
+
+**AI assistant** — you can ask instead:
+
+> Make every robot file in this Omni package follow the schema with the alias `robot_schema`.
+
+### 3. Find the mistakes
 
 **Web app**
 
@@ -138,7 +106,7 @@ Ask Omni to check the whole package.
 
 **AI assistant**
 
-> Validate the whole Omni package.
+> Validate the whole Omni package and tell me what's wrong.
 
 **Command line**
 
@@ -146,28 +114,67 @@ Ask Omni to check the whole package.
 omni validate
 ```
 
-You should see **4 passed**.
+This time you should see **3 failed** and **2 passed**: the schema itself and the sorter are fine, and the other
+three robots each have a problem. Omni explains each one:
 
-Everything passed… but take a closer look at `robots/shuttle.yaml`. Which zone is `inbound`? And when does the
-picker's `25:00` shift start? Omni said these files were fine because it hasn't been told what a *correct* robot
-file looks like. That's what part 2 is about.
+```text
+FAIL robots/pallet_mover.json
+MAXIMUM must be <= 2
+> 6 |       "06:00": 4,
+
+FAIL robots/picker.yaml
+PROPERTYNAMES property name '25:00' is invalid
+
+FAIL robots/shuttle.yaml
+PROPERTYNAMES property name 'inbound' is invalid
+```
+
+> **Tip:** for a bad *value*, such as the `4`, Omni points at the exact line. For a bad *name*, such as `inbound`,
+> it currently points at the top of the file, so read the message to see what to look for.
+
+### 4. Fix them
+
+Edit the three files:
+
+- **Picker:** change `"25:00"` to `"22:00"`.
+- **Shuttle:** change `inbound` to `goods_in`.
+- **Pallet Mover:** change `4` to `1.0`.
+
+Or ask your assistant:
+
+> Fix the validation errors in the robot files: the picker's 25:00 should be 22:00, the shuttle's inbound
+> should be goods_in, and the pallet mover's 4 should be 1.0.
+
+## Checkpoint
+
+Validate the package again. You should see **5 passed**.
+
+### Try it yourself
+
+Break a rule on purpose and see what Omni says. For example, in `robots/sorter.json`:
+
+- set a top speed to `3`,
+- add a zone called `"yard"`, or
+- add a new setting such as `"colour": "blue"`.
+
+Validate, read the message, then put it back.
 
 ## What you learned
 
-- A **package** is a folder Omni looks after; `omni init` creates one.
-- The **catalog** (`omni.yaml`) lists the files Omni is **tracking**.
-- Settings files are **configs**, and they can be YAML or JSON — Omni handles both.
-- **Aliases** are nicknames for tracked files.
-- `validate` can only catch mistakes once Omni knows the rules.
+- A **schema** describes what a correct settings file looks like.
+- Omni can track schemas, and give them **aliases**, just like configs.
+- A **`$schema`** line connects a settings file to its rules. `omni:local/<alias>` refers to another file in the
+  same package.
+- **Validation** finds mistakes and explains them — but only once the rules exist.
 
 ## Next
 
-Save your work, then move on to part 2:
+Save your work, then move on to part 3:
 
 ```bash
 git add -A
-git commit -m "Finish part 1"
-git switch part-2
+git commit -m "Finish part 2"
+git switch part-3
 ```
 
-Not sure you got it right? Compare with the solution: `git diff part-1-solution`.
+Not sure you got it right? Compare with the solution: `git diff part-2-solution`.
