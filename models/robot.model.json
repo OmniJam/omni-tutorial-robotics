@@ -49,5 +49,21 @@
       }
     }
   },
-  "migrations": []
+  "migrations": [
+    {
+      "to": "1.0.1",
+      "description": "Top speeds are now in km/h instead of m/s.",
+      "steps": [
+        {
+          "description": "Convert every top speed from m/s to km/h.",
+          "functionName": "scale",
+          "scope": "/zones/#.*/#.*",
+          "args": {
+            "gain": 3.6,
+            "offset": 0
+          }
+        }
+      ]
+    }
+  ]
 }
