@@ -1,4 +1,5 @@
 {
+  "$schema": "omni:local/robot_schema",
   "name": "Sorter",
   "zones": {
     "dispatch": {

@@ -16,3 +16,7 @@ targets:
     aliases:
       - sorter
     type: config
+  schemas/robot.schema.json:
+    aliases:
+      - robot_schema
+    type: schema
