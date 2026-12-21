@@ -1,4 +1,4 @@
-$schema: omni:local/robot_schema
+$schema: omni:local/robot_model?schema=1.0.0
 name: Picker
 zones:
   aisles:

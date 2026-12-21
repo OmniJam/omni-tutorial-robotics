@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "additionalProperties": false,
+  "description": "The settings for one robot.",
+  "properties": {
+    "name": {
+      "description": "Which robot this is.",
+      "enum": [
+        "Picker",
+        "Shuttle",
+        "Pallet Mover",
+        "Sorter"
+      ]
+    },
+    "zones": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "maximum": 2,
+          "minimum": 0.5,
+          "type": "number"
+        },
+        "minProperties": 1,
+        "propertyNames": {
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "type": "object"
+      },
+      "description": "For each zone, the times each shift starts and the robot's top speed for that shift.",
+      "propertyNames": {
+        "enum": [
+          "goods_in",
+          "aisles",
+          "packing",
+          "dispatch"
+        ]
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "name",
+    "zones"
+  ],
+  "title": "Robot",
+  "type": "object"
+}

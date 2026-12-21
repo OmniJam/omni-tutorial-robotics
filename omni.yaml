@@ -1,5 +1,9 @@
 catalogVersion: 1
 targets:
+  models/robot.model.json:
+    aliases:
+      - robot_model
+    type: model
   robots/pallet_mover.json:
     aliases:
       - pallet_mover
@@ -16,7 +20,3 @@ targets:
     aliases:
       - sorter
     type: config
-  schemas/robot.schema.json:
-    aliases:
-      - robot_schema
-    type: schema
