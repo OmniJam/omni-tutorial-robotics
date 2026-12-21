@@ -1,165 +1,181 @@
-# Part 5 — Updating a device
+# Part 6 — One view of the whole section
 
 > New here? Start with the welcome page on the `main` branch to get set up.
 
 ## Scenario example
 
-The update from part 4 has arrived. You want to try it on one robot before you roll it out, so the picker, shuttle
-and sorter stay on version 1.0.0. But the pallet mover is the newest robot in the section, and it came with
-automatic updates switched on: it's now running version 1.0.1, in km/h.
+You'd like to see the speed limits for the whole section in one place: every robot's zones, side by side. But your
+robots are spread across four files, in two formats, on two different versions, and one of them works in km/h.
 
-Its settings file needs to catch up. In this part you'll update it, then try moving files between the two versions
-in both directions.
+In this part you'll create a single **section** file that refers to each robot's settings, and ask Omni to build the
+full picture from it, with every robot on the same version so they can be compared.
 
 ## New ideas
 
-- **Migrating** a settings file — moving it from one version of its model to another, by running the model's
-  migrations on it. Omni can migrate forward to a newer version or back to an older one.
-- **Previewing** a migration — seeing what a file would look like at another version, without changing the file.
+- **Reference** — a setting whose value points at another tracked file, such as `omni:local/picker`, instead of
+  containing the settings itself. You've already used one: every robot's `$schema` line refers to the model.
+- **Composing** — building a complete file by replacing every reference with the contents of the file it points at.
+  The original files aren't changed.
+- **`?at=<version>`** — added to a reference, it means "give me that file, migrated to this version". Compare it with
+  `?schema=<version>` from part 3:
+  - `?schema=1.0.0` in a robot's `$schema` line says "*this* file follows the rules of version 1.0.0".
+  - `?at=1.0.0` in a reference says "give me *that* file, as it would look at version 1.0.0".
 
 ## Steps
 
-### 1. Update the pallet mover
+### 1. Create the section file
 
-Migrate the pallet mover to version 1.0.1.
-
-**Web app**
-
-> 🚧 TODO(web): migrate `robots/pallet_mover.json` to version 1.0.1.
-
-**AI assistant**
-
-> Migrate `robots/pallet_mover.json` to version 1.0.1, saving it in place.
-
-**Command line**
-
-```bash
-omni migrate robots/pallet_mover.json --at 1.0.1
-```
-
-Omni reports where the file came from and where it went:
-
-```text
-✓ robots/pallet_mover.json [1.0.0] → robots/pallet_mover.json [1.0.1]
-```
-
-Open `robots/pallet_mover.json`. The `$schema` line now says `1.0.1`, and every speed has been converted to km/h:
-1.0 m/s has become 3.6 km/h, and 1.5 m/s has become 5.4 km/h. The shift times haven't changed:
+Create a new file at the top of the repository, `section.json`, that refers to each robot by its alias:
 
 ```json
 {
-  "$schema": "omni:local/robot_model?schema=1.0.1",
-  "name": "Pallet Mover",
-  "zones": {
-    "aisles": {
-      "06:00": 3.6,
-      "22:00": 3.6
-    },
-    "dispatch": {
-      "06:00": 3.6,
-      "14:00": 5.4,
-      "22:00": 3.6
-    }
-  }
+  "picker": "omni:local/picker",
+  "shuttle": "omni:local/shuttle",
+  "pallet_mover": "omni:local/pallet_mover",
+  "sorter": "omni:local/sorter"
 }
 ```
 
-Validate the package. You should see **5 passed**. The robots are now on different versions, and that's fine: each
-one is checked against the version it says it follows.
-
-### 2. Going back, with nothing lost
-
-The switch to km/h was a PATCH, so the pallet mover should be able to go back to m/s exactly. Preview it at 1.0.0,
-without changing the file.
+Then track it.
 
 **Web app**
 
-> 🚧 TODO(web): preview `robots/pallet_mover.json` at version 1.0.0.
+> 🚧 TODO(web): track `section.json`.
 
 **AI assistant**
 
-> Show me what `robots/pallet_mover.json` would look like at version 1.0.0, without changing it.
-
-**Command line** — save the preview to a separate file, in a `previews` folder:
-
-```bash
-omni migrate robots/pallet_mover.json --at 1.0.0 --out previews/pallet_mover.json
-```
-
-The preview has exactly the speeds the pallet mover started with: 1.0 and 1.5. Metres per second to kilometres per
-hour and back again, with nothing lost.
-
-> Omni writes `1.0` as `1`. It's the same number.
-
-### 3. What would the picker look like?
-
-Now preview a robot going the other way: the picker, at version 1.0.1.
-
-**Web app**
-
-> 🚧 TODO(web): preview `robots/picker.yaml` at version 1.0.1.
-
-**AI assistant**
-
-> Show me what `robots/picker.yaml` would look like at version 1.0.1, without changing it.
+> Track `section.json` in Omni.
 
 **Command line**
 
 ```bash
-omni migrate robots/picker.yaml --at 1.0.1 --out previews/picker.yaml
+omni track section.json
 ```
 
-```yaml
-$schema: omni:local/robot_model?schema=1.0.1
-name: Picker
-zones:
-  aisles:
-    06:00: 3.6
-    22:00: 1.8
-  ...
+### 2. Compose the section
+
+Ask Omni to compose the section file, saving the result to `generated/section.json`.
+
+**Web app**
+
+> 🚧 TODO(web): compose `section.json`, saving the result to `generated/section.json`.
+
+**AI assistant**
+
+> Compose `section.json` and save the result to `generated/section.json`.
+
+**Command line**
+
+```bash
+omni compose section.json --out generated/section.json
 ```
 
-The picker's 1.0 m/s is 3.6 km/h, and its 0.5 m/s is 1.8 km/h. Your real picker file is still on 1.0.0, in m/s.
+> Always give `compose` an `--out` on the command line. Without one, it replaces `section.json` itself with the
+> composed result.
 
-> Omni writes times without quotes (`06:00:` rather than `"06:00":`). Omni reads them back the same way; it's just
-> a different way of writing the same thing.
+Open `generated/section.json`. Each reference has been replaced by that robot's settings, so the whole section is in
+one file. Omni writes the robots, and each robot's zones, in A–Z order, and writes `1.0` as `1`. Look at each
+robot's first zone:
 
-### 4. Tidy up
+| Robot | First zone |
+|-------|------------|
+| Pallet Mover | aisles: 06:00 → **3.6**, 22:00 → **3.6** |
+| Picker | aisles: 06:00 → **1**, 22:00 → **0.5** |
+| Shuttle | aisles: 06:00 → **1.5**, 10:00 → **1**, ... |
+| Sorter | dispatch: 06:00 → **2**, 14:00 → **1.2** |
 
-You don't need the previews any more. Delete the `previews` folder.
+Is the pallet mover really allowed nearly twice the 2.0 limit? No: its file is on version 1.0.1, so its speeds are
+in km/h, while the other robots are in m/s. Composing has copied each robot exactly as it is, so the numbers can't
+be compared.
+
+### 3. Put every robot on the same version
+
+Add `?at=1.0.0` to each reference in `section.json`:
+
+```json
+{
+  "picker": "omni:local/picker?at=1.0.0",
+  "shuttle": "omni:local/shuttle?at=1.0.0",
+  "pallet_mover": "omni:local/pallet_mover?at=1.0.0",
+  "sorter": "omni:local/sorter?at=1.0.0"
+}
+```
+
+**AI assistant** — or ask:
+
+> In `section.json`, make every reference give the robot at version 1.0.0.
+
+Compose the section again, as in step 2. This time the pallet mover's dispatch zone reads 06:00 → **1**, 14:00 →
+**1.5**, and its aisles read **1** and **1**: Omni migrated it from 1.0.1 back to 1.0.0 on the way in, converting
+km/h to m/s. Every robot is now in m/s, and the whole section can be compared at a glance.
+
+Open `robots/pallet_mover.json`. It's still in km/h, because composing never changes the files it reads from. The
+pallet mover keeps the settings its new software understands, and you get a view of the section in the units you
+understand.
+
+### 4. The same section, in YAML
+
+Composing can also write the result in a different format. Compose the section again, this time to
+`generated/section.yaml`.
+
+**Web app**
+
+> 🚧 TODO(web): compose `section.json` as YAML, saving the result to `generated/section.yaml`.
+
+**AI assistant**
+
+> Compose `section.json` as YAML and save the result to `generated/section.yaml`.
+
+**Command line** — Omni picks the format from the file extension of `--out`:
+
+```bash
+omni compose section.json --out generated/section.yaml
+```
+
+Same section, same settings, written as YAML. The robots came from a mixture of YAML and JSON files; how they were
+written makes no difference to what they mean.
+
+### 5. A view for the forklift team
+
+The forklift team lead wants to compare your robots' speeds with the forklifts', which are shown in km/h. Change
+every `?at=1.0.0` in `section.json` to `?at=1.0.1` and compose to `generated/section-kmh.json`:
+
+```bash
+omni compose section.json --out generated/section-kmh.json
+```
+
+(Or ask your assistant: *"Compose `section.json` with every robot at version 1.0.1, and save it to
+`generated/section-kmh.json`."*)
+
+Every robot is now in km/h: 1.0 m/s is 3.6 km/h, and 2.0 m/s is 7.2 km/h. This time the picker, shuttle and sorter
+were migrated forward, and the pallet mover was already there.
+
+When you're done, **change `section.json` back to `?at=1.0.0`**.
 
 ## Checkpoint
 
-Validate the package. You should see **5 passed**.
+Validate the package. You should see **6 passed**: the model, the four robots and the section.
 
-Your robots are now on:
-
-| Robot | Version |
-|-------|---------|
-| Picker | 1.0.0, in m/s |
-| Shuttle | 1.0.0, in m/s |
-| Sorter | 1.0.0, in m/s |
-| Pallet Mover | 1.0.1, in km/h |
+Your `generated` folder should contain `section.json`, `section.yaml` and `section-kmh.json`, and `section.json`
+should refer to every robot at `?at=1.0.0`.
 
 ## What you learned
 
-- **Migrating** moves a settings file between versions of its model, forward or back, by running the model's
-  migrations.
-- You can **preview** a migration without changing the original file.
-- Files on different versions of the same model can sit side by side, each checked against its own version.
-- A PATCH version can be crossed in either direction with nothing lost.
+- A **reference** like `omni:local/picker` points at another tracked file.
+- **Composing** replaces every reference with the contents of the file it points at, building one complete file.
+  It never changes the original files.
+- **`?at=<version>`** migrates a referenced file to that version as it's composed, so files on different versions,
+  or in different units, come out consistent.
+- Composing can write the result as **YAML or JSON**, whatever the originals were written in.
 
 ## Next
 
-The robots are now on different versions, in different units. In part 6 you'll bring them together into one
-consistent view of the whole section.
-
-Save your work, then move on to part 6:
+Save your work, then move on to part 7:
 
 ```bash
 git add -A
-git commit -m "Finish part 5"
-git switch part-6
+git commit -m "Finish part 6"
+git switch part-7
 ```
 
-Not sure you got it right? Compare with the solution: `git diff part-5-solution`.
+Not sure you got it right? Compare with the solution: `git diff part-6-solution`.
