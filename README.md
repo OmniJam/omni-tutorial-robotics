@@ -1,269 +1,199 @@
-# Part 8 — 1 robot, 2 operators
+# Part 9 — Peak season
 
 > New here? Start with the welcome page on the `main` branch to get set up.
 
 ## Scenario example
 
-You and the operations lead have both been busy with the picker:
+Black Friday is three weeks away, and the depot is getting ready for peak season:
 
-- **You** want its day speed in the aisles to start at 05:30 instead of 06:00, when the early pickers arrive.
-- **The operations lead** has installed the update on the picker, the next stage of your rollout, so its settings
-  file is now in **km/h**, like the pallet mover's.
+- The operations lead has been planning **peak season for the pallet mover**: it will also work goods-in and
+  packing, not just dispatch and the aisles. But they did it on their laptop, using an **old copy** of the pallet
+  mover's settings from before its update: version 1.0.0, in **m/s**. Your pallet mover is on 1.0.1, in km/h. Their
+  work is on the `part-9-ops-lead` branch.
+- The forklift team wants to see the **peak-season speeds in km/h**.
 
-You each made your change on your own copy of the settings. The operations lead's update is waiting on the
-`part-8-ops-lead` branch. Now the two have to be brought together.
+This last part puts together everything you've learned. Each task says what to do and which part covered it, with
+a hint. Try it yourself first; if you get stuck, open **Show me how**.
 
-## New ideas
+## Tasks
 
-- **Branch** — a separate line of changes to the same files. You're working on `part-8`; the operations lead made
-  their change on `part-8-ops-lead`.
-- **Merging** — combining the changes from two branches. A merge looks at three versions of a file:
-  - the **base**: the file as it was before either of you changed it,
-  - the **local** version: yours, and
-  - the **remote** version: the one being merged in, the operations lead's.
-- **Conflict** — when a merge can't work out how to combine the changes by itself, and asks a person to decide.
-- **Semantic merge** — merging by what the settings *mean*, rather than line by line. Omni understands that your
-  change and the operations lead's are about different things: *when* the day speed starts, and *which units* the
-  file uses. And it knows how to translate one version of the file into another, so it can combine them.
-- **Merge driver** — a tool that git hands files to when merging them. You'll make Omni the merge driver for the
-  robot files.
+### 1. Check that Omni is your merge driver
 
-This part uses `git`, the tool that keeps track of the tutorial's branches, as well as Omni. If you're using an AI
-assistant, it can run the `git` commands for you.
+You'll need Omni to merge the pallet mover. The `.gitattributes` line from part 8 is already in the repository, but
+the `git config` settings belong to your copy only.
 
-## Steps
+*Covered in: part 8, step 5.*
 
-### 1. Make your change
+<details>
+<summary>Show me how</summary>
 
-In `robots/picker.yaml`, in the aisles, change `"06:00": 1.0` to `"05:30": 1.0`:
-
-```yaml
-zones:
-  aisles:
-    "05:30": 1.0
-    "22:00": 0.5
-```
-
-Save it as a commit on your branch:
+Check whether the merge driver is set up:
 
 ```bash
-git commit -am "Start the picker's day speed at 05:30"
+git config --get merge.omni.driver
 ```
 
-**AI assistant** — or ask:
-
-> In `robots/picker.yaml`, change the aisles' 06:00 to 05:30, keeping the speed at 1.0, and commit it with the
-> message "Start the picker's day speed at 05:30".
-
-**Web app**
-
-> 🚧 TODO(web): edit and commit the change on the `part-8` branch.
-
-### 2. See the operations lead's change
-
-```bash
-git show part-8-ops-lead
-```
-
-The operations lead migrated the picker to version 1.0.1, just as you did for the pallet mover in part 5. The
-`$schema` line now says `1.0.1`, and every speed has been converted to km/h: 1.0 became 3.6, and 0.5 became 1.8.
-
-To git, that's a change to almost every line in the file.
-
-### 3. Try an ordinary merge
-
-Merge the operations lead's branch into yours:
-
-```bash
-git merge part-8-ops-lead
-```
-
-**AI assistant** — or ask:
-
-> Merge the `part-8-ops-lead` branch into this one with git.
-
-Git stops with a conflict:
-
-```text
-CONFLICT (content): Merge conflict in robots/picker.yaml
-Automatic merge failed; fix conflicts and then commit the result.
-```
-
-Open `robots/picker.yaml`:
-
-```text
-$schema: omni:local/robot_model?schema=1.0.1
-name: Picker
-zones:
-  aisles:
-<<<<<<< HEAD
-    "05:30": 1.0
-    "22:00": 0.5
-=======
-    06:00: 3.6
-    22:00: 1.8
->>>>>>> part-8-ops-lead
-  packing:
-    06:00: 3.6
-    22:00: 1.8
-```
-
-Git merges line by line. Where only the operations lead changed a line, it took their version: the `$schema` line
-and packing. Where you both changed the aisles, it has put both versions between markers, `<<<<<<<` to `>>>>>>>`,
-and wants you to choose.
-
-### 4. Resolve it by hand, and see what goes wrong
-
-The obvious way to resolve it is to keep your aisles, since the operations lead didn't mean to change the times.
-Edit the aisles to keep just your two lines, deleting the markers and the operations lead's lines:
-
-```yaml
-  aisles:
-    "05:30": 1.0
-    "22:00": 0.5
-```
-
-Now validate the picker.
-
-**AI assistant**
-
-> Validate `robots/picker.yaml` with Omni.
-
-**Command line**
-
-```bash
-omni validate robots/picker.yaml
-```
-
-It fails:
-
-```text
-FAIL robots/picker.yaml
-MINIMUM must be >= 1.8
-> 5 |     "05:30": 1.0
-```
-
-(The `0.5` on the next line fails in the same way.)
-
-The file says it's on version 1.0.1, which is in km/h, but your aisles lines are still in m/s. You've just set the
-picker to crawl at 1.0 km/h, about 0.3 m/s, slow enough to block the aisle. Thankfully, the rules from part 2
-caught it. To fix it by hand, you'd have to convert your speeds yourself, and that's an easy mistake to make, or to
-miss.
-
-Abandon this merge, putting everything back as it was before step 3:
-
-```bash
-git merge --abort
-```
-
-### 5. Make Omni the merge driver
-
-Tell git to hand robot files to Omni when merging them. It takes two parts.
-
-First, tell git that robot files use a merge driver called `omni`, by adding this line to the end of the
-`.gitattributes` file at the top of the repository:
-
-```text
-robots/* merge=omni
-```
-
-Commit it:
-
-```bash
-git commit -am "Merge robot files with Omni"
-```
-
-Second, tell git what the `omni` merge driver does:
+If that prints nothing, set it up again:
 
 ```bash
 git config merge.omni.name "Omni semantic merge"
 git config merge.omni.driver "omni merge --base %O --local %A --remote %B --out %A"
 ```
 
-Git fills in `%O`, `%A` and `%B` with the base, your version and the other version.
+</details>
 
-**AI assistant** — or ask for all of this at once:
+### 2. Bring in the peak-season pallet mover
 
-> Make Omni the git merge driver for the files in `robots`: add `robots/* merge=omni` to `.gitattributes` and
-> commit it, then configure the `omni` merge driver to run
-> `omni merge --base %O --local %A --remote %B --out %A`.
+Merge the operations lead's `part-9-ops-lead` branch. Their pallet mover is on version 1.0.0, in m/s; yours is on
+1.0.1, in km/h.
 
-> The `.gitattributes` line is part of the repository, so it's shared with anyone who clones it. The `git config`
-> settings only apply to your copy, so everyone who wants to merge with Omni runs those two commands themselves.
+*Covered in: part 8.*
 
-### 6. Merge again
+> **Hint:** it's one `git merge` command. If Omni is your merge driver, there's nothing else to do.
+
+<details>
+<summary>Show me how</summary>
 
 ```bash
-git merge part-8-ops-lead --no-edit
+git merge part-9-ops-lead --no-edit
 ```
 
-This time there's no conflict:
+**AI assistant:**
+
+> Merge the `part-9-ops-lead` branch into this one with git.
+
+You should see:
 
 ```text
-Auto-merging robots/picker.yaml
+Auto-merging robots/pallet_mover.json
 Merge made by the 'ort' strategy.
 ```
 
-Open `robots/picker.yaml`:
+</details>
 
-```yaml
-$schema: omni:local/robot_model?schema=1.0.1
-name: Picker
-zones:
-  aisles:
-    05:30: 3.6
-    22:00: 1.8
-  packing:
-    06:00: 3.6
-    22:00: 1.8
+Open `robots/pallet_mover.json`. It's still on version 1.0.1, in km/h, and it now has `goods_in` and `packing` as
+well, at 3.6 and 5.4 km/h. The operations lead wrote them as 1.0 and 1.5 m/s, for version 1.0.0, and Omni converted
+them on the way in. The operations lead's change from part 7 (5.4 km/h in the aisles) is still there too.
+
+> Omni lists the zones in alphabetical order (aisles, dispatch, goods_in, packing). The order doesn't change what
+> the settings mean.
+
+Without Omni, this merge would have gone quietly wrong. The operations lead only *added* lines, so git would have
+merged them without complaint, putting their m/s speeds into your km/h file: a pallet mover limited to 1.0 and
+1.5 km/h, below the 1.8 minimum and slow enough to block goods-in. Only validation would have caught it.
+
+### 3. Check everything follows the rules
+
+*Covered in: part 2.*
+
+<details>
+<summary>Show me how</summary>
+
+```bash
+omni validate
 ```
 
-Both changes are there. The picker is on the operations lead's update, in km/h, **and** its day speed starts at
-05:30 in the aisles. Look at the speed: `3.6`. Omni brought your change across the version change, converting your
-1.0 m/s to 3.6 km/h on the way.
+**AI assistant:**
 
-That's what makes this a *semantic* merge. Git saw two sets of edited lines. Omni saw two changes in meaning, a new
-time and a change of units, and because the robot model records exactly how to translate a file between versions,
-it could apply your change in the operations lead's units.
+> Validate the whole Omni package.
 
-Validate the package: **6 passed**.
+You should see **6 passed**.
 
-### When Omni can't decide
+</details>
 
-Sometimes two people really do want different things: the safety lead sets the aisles at 06:00 to 0.5 m/s to
-protect people on foot, and the operations lead sets the same time to 1.5 m/s to keep stock moving. No tool can
-know which of them is right. Omni reports:
+### 4. What's changed since before peak?
 
-```text
-Failed to automatically resolve merge conflicts
+Your section view from part 7, `generated/section.json`, shows the section before peak season. Compose a new
+section view to `generated/section-peak.json`, then compare the two, showing only changes in meaning.
+
+*Covered in: parts 6 and 7.*
+
+<details>
+<summary>Show me how</summary>
+
+```bash
+omni compose section.json --out generated/section-peak.json
+omni diff --no-schematic generated/section.json generated/section-peak.json
 ```
 
-and git marks the file as conflicted, for the two of them to sort out. Omni only merges automatically when the
-changes can be combined without anyone losing what they asked for.
+**AI assistant:**
+
+> Compose `section.json` to `generated/section-peak.json`. Then use Omni to compare `generated/section.json` with
+> `generated/section-peak.json`, and just show me what changed in meaning.
+
+</details>
+
+You should find two changes in meaning:
+
+- **Pallet Mover:** `goods_in` and `packing` have been added (Omni marks whole new sections with `^`). That's the
+  operations lead's peak-season plan.
+- **Picker:** the aisles' day speed starts at 05:30 instead of 06:00. That's your change from part 8.
+
+Look at the speeds: the section view shows them in m/s, even though the picker and the pallet mover files are both
+in km/h. The section view asks for every robot at version 1.0.0, so Omni converts them on the way in.
+
+### 5. A peak-season view for the forklift team
+
+Make a copy of the peak-season section view in km/h, as YAML, at `generated/section-peak-kmh.yaml`. When you're
+done, make sure `section.json` still asks for every robot at version 1.0.0.
+
+*Covered in: part 6, steps 4 and 5.*
+
+> **Hint:** which version of the robot is in km/h?
+
+<details>
+<summary>Show me how</summary>
+
+Change every `?at=1.0.0` in `section.json` to `?at=1.0.1`, then:
+
+```bash
+omni compose section.json --out generated/section-peak-kmh.yaml
+```
+
+Then change `section.json` back to `?at=1.0.0`.
+
+**AI assistant:**
+
+> Compose `section.json` with every robot at version 1.0.1, as YAML, and save it to
+> `generated/section-peak-kmh.yaml`. Leave `section.json` as it is.
+
+</details>
+
+The picker's aisles should read `05:30: 3.6`.
 
 ## Checkpoint
 
-Validate the package. You should see **6 passed**.
-
-`robots/picker.yaml` should be on version 1.0.1, with the aisles at `05:30: 3.6` and `22:00: 1.8`.
-
-## What you learned
-
-- **Merging** combines two sets of changes to the same file, using three versions: the **base**, the **local** and
-  the **remote**.
-- An ordinary merge works line by line. A change of version rewrites almost every line, so it conflicts with nearly
-  any other change, and resolving it by hand means translating between versions yourself.
-- **`omni merge`** merges by meaning. It can combine a change to the settings with a change of version, carrying
-  your change into the new version, units and all.
-- A **merge driver** makes git use Omni automatically for the files you choose.
-- When two changes really do clash, Omni leaves the decision to you.
-
-## Next
-
-Your work is already committed. Move on to part 9, the last part:
+Validate the package one last time: **6 passed**. Then save your work:
 
 ```bash
-git switch part-9
+git add -A
+git commit -m "Ready for peak season"
 ```
 
-Not sure you got it right? Compare with the solution: `git diff part-8-solution`.
+Compare with the solution if you like: `git diff part-9-solution`.
+
+## What you've learned
+
+Congratulations, you've finished the tutorial! Here's everything you used along the way:
+
+| Idea | What it's for | Part |
+|------|---------------|------|
+| **Package** and **catalog** | Telling Omni which files to look after | 1 |
+| **Schema** and **validation** | Describing what a correct file looks like, and catching mistakes | 2 |
+| **Model** and **versions** | Rules that can change over time, with every version on record | 3 |
+| **Migrations** | Recording each change to the rules, and how to carry files across it | 4 |
+| **Versioning by migratability** | PATCH, MINOR or MAJOR, depending on whether files can move forward and back | 4 |
+| **Migrating** | Moving files between versions, forwards or back | 5 |
+| **References** and **composing** | Building one consistent view from many files, in any version, units or format | 6 |
+| **Semantic diff** | Seeing what really changed, separate from how it's written | 7 |
+| **Semantic merge** | Combining people's changes, even across versions | 8, 9 |
+
+The big idea running through all of it: because a model records exactly how its rules change, Omni can move
+settings between versions **without changing what they mean**. Changing the units of every setting doesn't have to
+break anything, and files on different versions can still be compared, combined and merged.
+
+## Where next?
+
+- Run `omni example` in an empty folder to get Omni's own example package to explore.
+- Try Omni on your own settings files: `omni init`, then `omni track` them.
+- Find out more at [omni-clm.com](https://omni-clm.com/).
