@@ -1,0 +1,18 @@
+catalogVersion: 1
+targets:
+  robots/pallet_mover.json:
+    aliases:
+      - pallet_mover
+    type: config
+  robots/picker.yaml:
+    aliases:
+      - picker
+    type: config
+  robots/shuttle.yaml:
+    aliases:
+      - shuttle
+    type: config
+  robots/sorter.json:
+    aliases:
+      - sorter
+    type: config
